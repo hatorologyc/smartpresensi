@@ -462,21 +462,40 @@
         <div class="row g-4">
           <div class="col-lg-5">
             <div class="card border-0 shadow-sm p-4 h-100">
-              <h6 class="fw-bold mb-3"><i class="bi bi-gear me-1"></i> Pengaturan WhatsApp Cloud API</h6>
+              <h6 class="fw-bold mb-3"><i class="bi bi-gear me-1"></i> Pengaturan WhatsApp</h6>
               <form id="form-wa" autocomplete="off">
                 <div class="form-check form-switch mb-3">
                   <input class="form-check-input" type="checkbox" id="wa-aktif">
                   <label class="form-check-label fw-semibold" for="wa-aktif">Kirim WhatsApp otomatis saat siswa absen hadir</label>
                 </div>
                 <div class="mb-3">
+                  <label class="form-label small fw-semibold">Penyedia API</label>
+                  <select id="wa-provider" class="form-select" onchange="waProviderChanged()">
+                    <option value="meta">WhatsApp Cloud API (Meta langsung)</option>
+                    <option value="infobip">Infobip (portal.infobip.com)</option>
+                  </select>
+                </div>
+                <div id="wa-meta-fields" class="mb-3">
                   <label class="form-label small fw-semibold">Phone Number ID</label>
                   <input type="text" id="wa-phone-id" class="form-control" inputmode="numeric" placeholder="Contoh: 123456789012345">
                   <div class="form-text">Dari Meta for Developers &rsaquo; WhatsApp &rsaquo; API Setup. Bukan nomor telepon.</div>
                 </div>
+                <div id="wa-infobip-fields" class="d-none">
+                  <div class="mb-3">
+                    <label class="form-label small fw-semibold">Base URL</label>
+                    <input type="text" id="wa-ib-base" class="form-control" placeholder="xxxxx.api.infobip.com">
+                    <div class="form-text">Ada di beranda akun Infobip dan halaman API keys.</div>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label small fw-semibold">Nomor pengirim</label>
+                    <input type="text" id="wa-ib-sender" class="form-control" inputmode="numeric" placeholder="62812xxxxxxx">
+                    <div class="form-text">Nomor WhatsApp yang terdaftar di Infobip, dengan kode negara.</div>
+                  </div>
+                </div>
                 <div class="mb-3">
-                  <label class="form-label small fw-semibold">Access Token <span id="wa-token-state" class="badge bg-secondary ms-1">belum ada</span></label>
+                  <label class="form-label small fw-semibold"><span id="wa-token-label">Access Token</span> <span id="wa-token-state" class="badge bg-secondary ms-1">belum ada</span></label>
                   <input type="password" id="wa-token" class="form-control" placeholder="Tempel token baru (kosongkan jika tidak diubah)" autocomplete="new-password">
-                  <div class="form-text">Disimpan aman di server Apps Script, tidak pernah ditampilkan lagi. Gunakan token permanen System User.</div>
+                  <div class="form-text" id="wa-token-help">Disimpan aman di server Apps Script, tidak pernah ditampilkan lagi. Gunakan token permanen System User.</div>
                 </div>
                 <div class="row g-2 mb-3">
                   <div class="col-8">
@@ -505,7 +524,7 @@
 
           <div class="col-lg-7">
             <div class="card border-0 shadow-sm p-4 mb-4">
-              <h6 class="fw-bold mb-2"><i class="bi bi-file-earmark-text me-1"></i> Template pesan (didaftarkan di Meta)</h6>
+              <h6 class="fw-bold mb-2"><i class="bi bi-file-earmark-text me-1"></i> Template pesan (didaftarkan di Meta atau portal Infobip)</h6>
               <p class="small text-muted mb-2">Buat template kategori <b>Utility</b>, bahasa <b>Indonesia</b>, dengan tepat <b>5 variabel</b> berurutan:</p>
               <pre class="bg-light border rounded p-2 small mb-2" style="white-space:pre-wrap">Assalamualaikum Bapak/Ibu. Ananda {{1}} (kelas {{2}}) {{3}} di sekolah pada pukul {{4}} WIB, {{5}}. Terima kasih.</pre>
               <div class="small text-muted">{{1}} nama &bull; {{2}} kelas &bull; {{3}} status (hadir tepat waktu / terlambat / hadir) &bull; {{4}} jam &bull; {{5}} tanggal.
@@ -755,7 +774,7 @@
     // Tempel URL Web App Apps Script (berakhiran /exec) di antara tanda kutip:
     //   const API_URL = 'https://script.google.com/macros/s/XXXXXXXX/exec';
     // =====================================================
-    const API_URL = 'https://script.google.com/macros/s/AKfycbxdJRa7F2VBJ4EmRATIM05lsxbbSglmXjNDRyd-uwxyiAUQJ1Qpvnoa5TpLvx0QIVSW/exec';
+    const API_URL = '';
 
     // Cadangan: bila server tidak mengirim batas diam, admin keluar otomatis setelah 30 menit tanpa aktivitas
     const DEFAULT_IDLE_SECONDS = 1800;
@@ -1644,19 +1663,49 @@
       box.textContent = msg;
     }
 
+    let waSettingsCache = null;
+    function waProviderChanged() {
+      const infobip = document.getElementById('wa-provider').value === 'infobip';
+      document.getElementById('wa-meta-fields').classList.toggle('d-none', infobip);
+      document.getElementById('wa-infobip-fields').classList.toggle('d-none', !infobip);
+      document.getElementById('wa-token-label').textContent = infobip ? 'API Key' : 'Access Token';
+      document.getElementById('wa-token').placeholder = infobip ? 'Tempel API key baru (kosongkan jika tidak diubah)' : 'Tempel token baru (kosongkan jika tidak diubah)';
+      document.getElementById('wa-token-help').textContent = infobip
+        ? 'Dibuat di portal Infobip > API keys. Disimpan aman di server Apps Script, tidak pernah ditampilkan lagi.'
+        : 'Disimpan aman di server Apps Script, tidak pernah ditampilkan lagi. Gunakan token permanen System User.';
+      const tersimpan = !!(waSettingsCache && (infobip ? waSettingsCache.tokenSetInfobip : waSettingsCache.tokenSetMeta));
+      const ts = document.getElementById('wa-token-state');
+      ts.textContent = tersimpan ? 'tersimpan' : 'belum ada';
+      ts.className = 'badge ms-1 ' + (tersimpan ? 'bg-success' : 'bg-secondary');
+    }
+
+    function waFormPayload() {
+      return {
+        aktif: document.getElementById('wa-aktif').checked,
+        provider: document.getElementById('wa-provider').value,
+        phoneId: document.getElementById('wa-phone-id').value,
+        infobipBase: document.getElementById('wa-ib-base').value,
+        infobipSender: document.getElementById('wa-ib-sender').value,
+        template: document.getElementById('wa-template').value,
+        lang: document.getElementById('wa-lang').value
+      };
+    }
+
     async function loadWaPage() {
       waAlert('');
       document.getElementById('wa-log-tgl').value = document.getElementById('wa-log-tgl').value || todayStr();
       const res = await api('getWaSettings');
       if (!res.success) { waAlert(res.message, 'danger'); return; }
+      waSettingsCache = res;
       document.getElementById('wa-aktif').checked = !!res.aktif;
+      document.getElementById('wa-provider').value = res.provider || 'meta';
+      document.getElementById('wa-ib-base').value = res.infobipBase || '';
+      document.getElementById('wa-ib-sender').value = res.infobipSender || '';
       document.getElementById('wa-phone-id').value = res.phoneId || '';
       document.getElementById('wa-template').value = res.template || '';
       document.getElementById('wa-lang').value = res.lang || 'id';
       document.getElementById('wa-token').value = '';
-      const ts = document.getElementById('wa-token-state');
-      ts.textContent = res.tokenSet ? 'tersimpan' : 'belum ada';
-      ts.className = 'badge ms-1 ' + (res.tokenSet ? 'bg-success' : 'bg-secondary');
+      waProviderChanged();
       const b = document.getElementById('wa-status-badge');
       if (!res.aktif) { b.textContent = 'Nonaktif'; b.className = 'badge bg-secondary'; }
       else if (res.triggerOn === false || res.triggerOn === null) { b.textContent = 'Aktif, pengirim otomatis belum terpasang'; b.className = 'badge bg-warning text-dark'; }
@@ -1669,29 +1718,17 @@
 
     document.getElementById('form-wa').addEventListener('submit', async function (e) {
       e.preventDefault();
-      const res = await api('saveWaSettings', {
-        aktif: document.getElementById('wa-aktif').checked,
-        phoneId: document.getElementById('wa-phone-id').value,
-        template: document.getElementById('wa-template').value,
-        lang: document.getElementById('wa-lang').value,
-        token: document.getElementById('wa-token').value
-      });
+      const res = await api('saveWaSettings', Object.assign(waFormPayload(), { token: document.getElementById('wa-token').value }));
       if (!res.success) { waAlert(res.message, 'danger'); return; }
       await loadWaPage();
       waAlert(res.message, res.triggerWarning ? 'warning' : 'success');
     });
 
     async function hapusTokenWa() {
-      if (!confirm('Hapus access token yang tersimpan? Pengiriman WhatsApp akan berhenti sampai token baru diisi.')) return;
-      const res = await api('saveWaSettings', {
-        aktif: false,
-        phoneId: document.getElementById('wa-phone-id').value,
-        template: document.getElementById('wa-template').value,
-        lang: document.getElementById('wa-lang').value,
-        hapusToken: true
-      });
+      if (!confirm('Hapus token / API key penyedia yang dipilih? Pengiriman WhatsApp akan berhenti sampai diisi lagi.')) return;
+      const res = await api('saveWaSettings', Object.assign(waFormPayload(), { aktif: false, hapusToken: true }));
       await loadWaPage();
-      waAlert(res.success ? 'Token dihapus dan notifikasi dinonaktifkan.' : res.message, res.success ? 'success' : 'danger');
+      waAlert(res.success ? 'Kunci dihapus dan notifikasi dinonaktifkan.' : res.message, res.success ? 'success' : 'danger');
     }
 
     async function kirimUjiWa() {
