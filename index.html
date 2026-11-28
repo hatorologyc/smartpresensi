@@ -22,7 +22,7 @@
 
     #app-screen { display: none; }
     .sidebar {
-      width: var(--sidebar-width); min-height: 100vh; background: #1e293b; color: #fff;
+      width: var(--sidebar-width); min-height: 100vh; max-height: 100vh; overflow-y: auto; background: #1e293b; color: #fff;
       position: fixed; top: 0; left: 0; z-index: 1000; transition: all 0.3s;
     }
     .sidebar .nav-link {
@@ -145,6 +145,7 @@
         <li class="nav-item"><a class="nav-link" id="nav-kelas" onclick="switchMenu('kelas')"><i class="bi bi-building"></i> Master Kelas</a></li>
         <li class="nav-item"><a class="nav-link" id="nav-jadwal" onclick="switchMenu('jadwal')"><i class="bi bi-calendar-week"></i> Jadwal Absen</a></li>
         <li class="nav-item"><a class="nav-link" id="nav-tg" onclick="switchMenu('tg')"><i class="bi bi-telegram"></i> Telegram Ortu</a></li>
+        <li class="nav-item"><a class="nav-link" id="nav-pemeliharaan" onclick="switchMenu('pemeliharaan')"><i class="bi bi-database-gear"></i> Pemeliharaan</a></li>
         <li class="nav-item"><a class="nav-link" id="nav-rekap" onclick="switchMenu('rekap')"><i class="bi bi-file-earmark-spreadsheet"></i> Rekap & Export</a></li>
         <li class="nav-item"><a class="nav-link" id="nav-gantipass" onclick="switchMenu('gantipass')"><i class="bi bi-key"></i> Ganti Password</a></li>
       </ul>
@@ -193,7 +194,7 @@
           <div class="col-md-6 col-xl-3">
             <div class="card stat-card bg-info text-white p-3">
               <div class="d-flex justify-content-between align-items-center">
-                <div><p class="mb-1 opacity-75">Persentase Kehadiran</p><h2 class="fw-bold mb-0" id="dash-persen">0%</h2></div>
+                <div><p class="mb-1 opacity-75">Kehadiran 30 Hari Terakhir</p><h2 class="fw-bold mb-0" id="dash-persen">0%</h2></div>
                 <i class="bi bi-graph-up-arrow fs-1 opacity-50"></i>
               </div>
             </div>
@@ -538,6 +539,39 @@
       </div>
 
       <!-- REKAP -->
+      <!-- PEMELIHARAAN DATA -->
+      <div id="view-pemeliharaan" class="menu-section d-none">
+        <h3 class="fw-bold mb-4">Pemeliharaan Data</h3>
+        <div id="pm-alert" class="alert d-none py-2 small"></div>
+        <div class="row g-4">
+          <div class="col-lg-6">
+            <div class="card border-0 shadow-sm p-4 h-100">
+              <h6 class="fw-bold mb-3"><i class="bi bi-hdd me-1"></i> Kapasitas Spreadsheet</h6>
+              <div class="progress mb-2" style="height:22px"><div id="pm-bar" class="progress-bar" style="width:0%">0%</div></div>
+              <p class="small text-muted mb-3" id="pm-sel">-</p>
+              <ul class="list-unstyled small mb-0">
+                <li class="mb-1"><i class="bi bi-table me-1"></i> Data absensi aktif: <strong id="pm-baris">-</strong> baris</li>
+                <li class="mb-1"><i class="bi bi-calendar-range me-1"></i> Rentang tanggal: <strong id="pm-rentang">-</strong></li>
+                <li><i class="bi bi-telegram me-1"></i> Riwayat Telegram: <strong id="pm-tg">-</strong> baris (dihapus otomatis bila lebih dari <span id="pm-tghari">30</span> hari)</li>
+              </ul>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="card border-0 shadow-sm p-4 h-100">
+              <h6 class="fw-bold mb-3"><i class="bi bi-archive me-1"></i> Arsipkan Absensi Lama</h6>
+              <p class="small text-muted">Memindahkan absensi lama ke Google Spreadsheet baru di Drive Anda, lalu menghapusnya dari data aktif supaya aplikasi tetap cepat. Rekap & dashboard di aplikasi hanya menampilkan data aktif; data yang sudah diarsipkan dilihat di file arsip. Hanya data yang berumur lebih dari 30 hari yang boleh diarsipkan.</p>
+              <div class="mb-3">
+                <label class="form-label small fw-semibold" for="pm-sampai">Arsipkan semua absensi sampai tanggal</label>
+                <input type="date" id="pm-sampai" class="form-control">
+              </div>
+              <button type="button" class="btn btn-warning" id="btn-arsip" onclick="arsipkanSekarang()"><i class="bi bi-archive me-1"></i> Arsipkan</button>
+              <div class="form-text mt-2"><i class="bi bi-clock me-1"></i>Lakukan di luar jam sekolah. Proses bisa beberapa menit bila datanya besar; jangan tutup halaman sampai selesai.</div>
+              <div id="pm-arsip-last" class="small mt-3 d-none"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div id="view-rekap" class="menu-section d-none">
         <h3 class="fw-bold mb-4">Rekapitulasi & Export Laporan</h3>
         <div class="card border-0 shadow-sm p-4 mb-4">
@@ -940,6 +974,7 @@
       masterSiswaList = []; masterKelasList = []; currentRekapData = []; scanRecent = []; scanQueue = [];
       jadwalData = { enabled: true, rows: [], libur: [] };
       tgLinksData = [];
+      ['pm-baris', 'pm-rentang', 'pm-tg', 'pm-sel', 'pm-arsip-last'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = ''; });
       const tt = document.getElementById('tg-token'); if (tt) tt.value = '';
       ['siswa-tbody', 'absensi-tbody', 'rekap-tbody', 'kelas-tbody', 'jadwal-tbody', 'libur-tbody', 'scan-recent-tbody', 'tg-log-tbody', 'tg-links-tbody'].forEach(id => {
         const el = document.getElementById(id); if (el) el.innerHTML = '';
@@ -1097,6 +1132,7 @@
       else if (menuName === 'kelas') loadKelasPage();
       else if (menuName === 'jadwal') loadJadwalPage();
       else if (menuName === 'tg') loadTgPage();
+      else if (menuName === 'pemeliharaan') loadPemeliharaanPage();
     }
 
     // ==========================================
@@ -1636,6 +1672,56 @@
       if (!msg) { box.classList.add('d-none'); return; }
       box.className = 'alert alert-' + (type || 'info') + ' py-2 small';
       box.textContent = msg;
+    }
+
+    // ==========================================
+    // PEMELIHARAAN DATA & ARSIP
+    // ==========================================
+    function pmAlert(msg, type) {
+      const el = document.getElementById('pm-alert');
+      if (!msg) { el.classList.add('d-none'); return; }
+      el.className = 'alert alert-' + (type || 'info') + ' py-2 small';
+      el.textContent = msg;
+    }
+    async function loadPemeliharaanPage() {
+      pmAlert('');
+      const res = await api('getPemeliharaan');
+      if (!res.success) { pmAlert(res.message, 'danger'); return; }
+      const pct = res.selBatas ? res.sel / res.selBatas * 100 : 0;
+      const bar = document.getElementById('pm-bar');
+      bar.style.width = Math.min(100, pct).toFixed(1) + '%';
+      bar.textContent = pct.toFixed(1) + '%';
+      bar.className = 'progress-bar ' + (pct >= 80 ? 'bg-danger' : pct >= 60 ? 'bg-warning text-dark' : 'bg-success');
+      document.getElementById('pm-sel').textContent = res.sel.toLocaleString('id-ID') + ' dari ' + res.selBatas.toLocaleString('id-ID') + ' sel terpakai.' + (pct >= 60 ? ' Sebaiknya arsipkan absensi lama.' : '');
+      document.getElementById('pm-baris').textContent = res.absensiBaris.toLocaleString('id-ID');
+      document.getElementById('pm-rentang').textContent = res.tertua ? formatTanggalIndo(res.tertua) + ' s.d. ' + formatTanggalIndo(res.terbaru) : 'belum ada data';
+      document.getElementById('pm-tg').textContent = res.tgLogBaris.toLocaleString('id-ID');
+      document.getElementById('pm-tghari').textContent = res.tgLogHari;
+      const inp = document.getElementById('pm-sampai');
+      inp.max = res.arsipMaks;
+      if (!inp.value || inp.value > res.arsipMaks) inp.value = '';
+      const last = document.getElementById('pm-arsip-last');
+      if (res.arsipUrl) {
+        last.classList.remove('d-none');
+        last.innerHTML = '<i class="bi bi-check-circle text-success me-1"></i>Arsip terakhir: ' + esc(res.arsipInfo || '') + ' &middot; <a href="' + esc(res.arsipUrl) + '" target="_blank" rel="noopener">Buka file arsip</a>';
+      } else last.classList.add('d-none');
+    }
+    async function arsipkanSekarang() {
+      const inp = document.getElementById('pm-sampai');
+      const d = inp.value;
+      if (!d) { pmAlert('Pilih tanggal batas arsip terlebih dahulu.', 'warning'); return; }
+      if (inp.max && d > inp.max) { pmAlert('Tanggal paling akhir yang boleh diarsipkan: ' + inp.max + '.', 'warning'); return; }
+      if (!confirm('Arsipkan semua absensi sampai ' + formatTanggalIndo(d) + '?\n\nData dipindah ke Google Spreadsheet baru lalu dihapus dari data aktif. Sebaiknya dilakukan di luar jam sekolah.')) return;
+      const btn = document.getElementById('btn-arsip'); btn.disabled = true;
+      pmAlert('Mengarsipkan... mohon tunggu, jangan tutup halaman.', 'info');
+      const res = await api('arsipkanAbsensi', { sampai: d });
+      btn.disabled = false;
+      pmAlert(res.message, res.success ? 'success' : 'danger');
+      if (res.success) {
+        const keep = document.getElementById('pm-alert').textContent;
+        await loadPemeliharaanPage();
+        pmAlert(keep, 'success');
+      }
     }
 
     async function loadTgPage() {
