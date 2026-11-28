@@ -144,7 +144,7 @@
         <li class="nav-item"><a class="nav-link" id="nav-siswa" onclick="switchMenu('siswa')"><i class="bi bi-people"></i> Data Siswa</a></li>
         <li class="nav-item"><a class="nav-link" id="nav-kelas" onclick="switchMenu('kelas')"><i class="bi bi-building"></i> Master Kelas</a></li>
         <li class="nav-item"><a class="nav-link" id="nav-jadwal" onclick="switchMenu('jadwal')"><i class="bi bi-calendar-week"></i> Jadwal Absen</a></li>
-        <li class="nav-item"><a class="nav-link" id="nav-wa" onclick="switchMenu('wa')"><i class="bi bi-whatsapp"></i> WhatsApp Ortu</a></li>
+        <li class="nav-item"><a class="nav-link" id="nav-tg" onclick="switchMenu('tg')"><i class="bi bi-telegram"></i> Telegram Ortu</a></li>
         <li class="nav-item"><a class="nav-link" id="nav-rekap" onclick="switchMenu('rekap')"><i class="bi bi-file-earmark-spreadsheet"></i> Rekap & Export</a></li>
         <li class="nav-item"><a class="nav-link" id="nav-gantipass" onclick="switchMenu('gantipass')"><i class="bi bi-key"></i> Ganti Password</a></li>
       </ul>
@@ -351,7 +351,7 @@
               <thead class="table-light">
                 <tr>
                   <th width="40"><input type="checkbox" class="form-check-input" id="check-all-siswa" onchange="toggleSelectAllSiswa(this)"></th>
-                  <th width="50">No.</th><th>NIS</th><th>Nama Siswa</th><th>Kelas</th><th>L/P</th><th>UID Kartu</th><th>WA Ortu</th>
+                  <th width="50">No.</th><th>NIS</th><th>Nama Siswa</th><th>Kelas</th><th>L/P</th><th>UID Kartu</th>
                   <th width="120" class="text-center">Aksi</th>
                 </tr>
               </thead>
@@ -451,108 +451,88 @@
         </div>
       </div>
 
-      <!-- WHATSAPP ORANG TUA -->
-      <div id="view-wa" class="menu-section d-none">
+      <!-- TELEGRAM ORANG TUA -->
+      <div id="view-tg" class="menu-section d-none">
         <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-          <h3 class="fw-bold mb-0">WhatsApp Orang Tua</h3>
-          <span id="wa-status-badge" class="badge bg-secondary">Memuat...</span>
+          <h3 class="fw-bold mb-0">Telegram Orang Tua</h3>
+          <span id="tg-status-badge" class="badge bg-secondary">Memuat...</span>
         </div>
-        <div id="wa-alert" class="alert d-none py-2 small"></div>
+        <div id="tg-alert" class="alert d-none py-2 small"></div>
 
-        <div class="row g-4">
+        <div class="row g-4 mb-4">
           <div class="col-lg-5">
             <div class="card border-0 shadow-sm p-4 h-100">
-              <h6 class="fw-bold mb-3"><i class="bi bi-gear me-1"></i> Pengaturan WhatsApp</h6>
-              <form id="form-wa" autocomplete="off">
+              <h6 class="fw-bold mb-3"><i class="bi bi-gear me-1"></i> Pengaturan Bot Telegram</h6>
+              <form id="form-tg" autocomplete="off">
                 <div class="form-check form-switch mb-3">
-                  <input class="form-check-input" type="checkbox" id="wa-aktif">
-                  <label class="form-check-label fw-semibold" for="wa-aktif">Kirim WhatsApp otomatis saat siswa absen hadir</label>
+                  <input class="form-check-input" type="checkbox" id="tg-aktif">
+                  <label class="form-check-label fw-semibold" for="tg-aktif">Kirim pesan Telegram otomatis saat siswa absen hadir</label>
                 </div>
                 <div class="mb-3">
-                  <label class="form-label small fw-semibold">Penyedia API</label>
-                  <select id="wa-provider" class="form-select" onchange="waProviderChanged()">
-                    <option value="meta">WhatsApp Cloud API (Meta langsung)</option>
-                    <option value="infobip">Infobip (portal.infobip.com)</option>
-                  </select>
-                </div>
-                <div id="wa-meta-fields" class="mb-3">
-                  <label class="form-label small fw-semibold">Phone Number ID</label>
-                  <input type="text" id="wa-phone-id" class="form-control" inputmode="numeric" placeholder="Contoh: 123456789012345">
-                  <div class="form-text">Dari Meta for Developers &rsaquo; WhatsApp &rsaquo; API Setup. Bukan nomor telepon.</div>
-                </div>
-                <div id="wa-infobip-fields" class="d-none">
-                  <div class="mb-3">
-                    <label class="form-label small fw-semibold">Base URL</label>
-                    <input type="text" id="wa-ib-base" class="form-control" placeholder="xxxxx.api.infobip.com">
-                    <div class="form-text">Ada di beranda akun Infobip dan halaman API keys.</div>
-                  </div>
-                  <div class="mb-3">
-                    <label class="form-label small fw-semibold">Nomor pengirim</label>
-                    <input type="text" id="wa-ib-sender" class="form-control" inputmode="numeric" placeholder="62812xxxxxxx">
-                    <div class="form-text">Nomor WhatsApp yang terdaftar di Infobip, dengan kode negara.</div>
-                  </div>
+                  <label class="form-label small fw-semibold">Token Bot <span id="tg-token-state" class="badge bg-secondary ms-1">belum ada</span></label>
+                  <input type="password" id="tg-token" class="form-control" placeholder="Tempel token baru (kosongkan jika tidak diubah)" autocomplete="new-password">
+                  <div class="form-text">Buat bot gratis lewat <b>@BotFather</b> (kirim <code>/newbot</code>), lalu salin tokennya. Disimpan aman di server Apps Script dan tidak pernah ditampilkan lagi.</div>
+                  <div id="tg-bot-info" class="small mt-1 text-success"></div>
                 </div>
                 <div class="mb-3">
-                  <label class="form-label small fw-semibold"><span id="wa-token-label">Access Token</span> <span id="wa-token-state" class="badge bg-secondary ms-1">belum ada</span></label>
-                  <input type="password" id="wa-token" class="form-control" placeholder="Tempel token baru (kosongkan jika tidak diubah)" autocomplete="new-password">
-                  <div class="form-text" id="wa-token-help">Disimpan aman di server Apps Script, tidak pernah ditampilkan lagi. Gunakan token permanen System User.</div>
-                </div>
-                <div class="row g-2 mb-3">
-                  <div class="col-8">
-                    <label class="form-label small fw-semibold">Nama Template</label>
-                    <input type="text" id="wa-template" class="form-control" placeholder="absen_hadir">
-                  </div>
-                  <div class="col-4">
-                    <label class="form-label small fw-semibold">Bahasa</label>
-                    <input type="text" id="wa-lang" class="form-control" value="id">
-                  </div>
+                  <label class="form-label small fw-semibold">Isi pesan</label>
+                  <textarea id="tg-pesan" class="form-control" rows="4" maxlength="1000"></textarea>
+                  <div class="form-text">Variabel: <code>{nama}</code> <code>{kelas}</code> <code>{status}</code> (hadir tepat waktu / terlambat / hadir) <code>{jam}</code> <code>{tanggal}</code>.
+                    <a href="#" onclick="tgPesanDefault();return false;">Pakai teks bawaan</a></div>
                 </div>
                 <div class="d-flex gap-2 flex-wrap">
                   <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i> Simpan</button>
-                  <button type="button" class="btn btn-outline-danger" onclick="hapusTokenWa()"><i class="bi bi-trash me-1"></i> Hapus Token</button>
+                  <button type="button" class="btn btn-outline-success" onclick="ujiTg()"><i class="bi bi-send-check me-1"></i> Uji Bot</button>
+                  <button type="button" class="btn btn-outline-danger" onclick="hapusTokenTg()"><i class="bi bi-trash me-1"></i> Hapus Token</button>
                 </div>
               </form>
               <hr>
-              <h6 class="fw-bold mb-2"><i class="bi bi-send-check me-1"></i> Kirim pesan uji</h6>
-              <div class="input-group">
-                <input type="tel" id="wa-test-no" class="form-control" placeholder="08xxxxxxxxxx">
-                <button class="btn btn-outline-success" type="button" onclick="kirimUjiWa()">Kirim Uji</button>
-              </div>
-              <div class="form-text">Memakai pengaturan yang sudah disimpan. Pada mode uji Meta, nomor penerima harus didaftarkan dulu.</div>
+              <div class="small text-muted" id="tg-stat">-</div>
             </div>
           </div>
 
           <div class="col-lg-7">
-            <div class="card border-0 shadow-sm p-4 mb-4">
-              <h6 class="fw-bold mb-2"><i class="bi bi-file-earmark-text me-1"></i> Template pesan (didaftarkan di Meta atau portal Infobip)</h6>
-              <p class="small text-muted mb-2">Buat template kategori <b>Utility</b>, bahasa <b>Indonesia</b>, dengan tepat <b>5 variabel</b> berurutan:</p>
-              <pre class="bg-light border rounded p-2 small mb-2" style="white-space:pre-wrap">Assalamualaikum Bapak/Ibu. Ananda {{1}} (kelas {{2}}) {{3}} di sekolah pada pukul {{4}} WIB, {{5}}. Terima kasih.</pre>
-              <div class="small text-muted">{{1}} nama &bull; {{2}} kelas &bull; {{3}} status (hadir tepat waktu / terlambat / hadir) &bull; {{4}} jam &bull; {{5}} tanggal.
-                Nomor orang tua diisi di <a href="#" onclick="switchMenu('siswa');return false;">Data Siswa</a> (kolom WA Ortu atau lewat Import Excel).</div>
-            </div>
-
-            <div class="card border-0 shadow-sm p-4">
+            <div class="card border-0 shadow-sm p-4 h-100">
               <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
                 <h6 class="fw-bold mb-0"><i class="bi bi-clock-history me-1"></i> Riwayat pengiriman</h6>
                 <div class="d-flex gap-2 flex-wrap">
-                  <input type="date" id="wa-log-tgl" class="form-control form-control-sm" style="width:auto" onchange="loadWaLog()">
-                  <button class="btn btn-sm btn-outline-secondary" onclick="loadWaLog()" title="Muat ulang"><i class="bi bi-arrow-clockwise"></i></button>
-                  <button class="btn btn-sm btn-outline-primary" onclick="kirimAntreanWaSekarang()">Kirim antrean sekarang</button>
-                  <button class="btn btn-sm btn-outline-warning" onclick="retryWaGagalUi()">Kirim ulang yang gagal</button>
+                  <input type="date" id="tg-log-tgl" class="form-control form-control-sm" style="width:auto" onchange="loadTgLog()">
+                  <button class="btn btn-sm btn-outline-secondary" onclick="loadTgLog()" title="Muat ulang"><i class="bi bi-arrow-clockwise"></i></button>
+                  <button class="btn btn-sm btn-outline-primary" onclick="kirimAntreanTgSekarang()">Kirim antrean sekarang</button>
+                  <button class="btn btn-sm btn-outline-warning" onclick="retryTgGagalUi()">Kirim ulang yang gagal</button>
                 </div>
               </div>
               <div class="d-flex gap-2 mb-3 flex-wrap">
-                <span class="badge bg-success">Terkirim: <span id="wa-sum-terkirim">0</span></span>
-                <span class="badge bg-warning text-dark">Menunggu: <span id="wa-sum-menunggu">0</span></span>
-                <span class="badge bg-danger">Gagal: <span id="wa-sum-gagal">0</span></span>
+                <span class="badge bg-success">Terkirim: <span id="tg-sum-terkirim">0</span></span>
+                <span class="badge bg-warning text-dark">Menunggu: <span id="tg-sum-menunggu">0</span></span>
+                <span class="badge bg-danger">Gagal: <span id="tg-sum-gagal">0</span></span>
               </div>
-              <div class="table-responsive" style="max-height:420px">
+              <div class="table-responsive" style="max-height:340px">
                 <table class="table table-sm table-hover align-middle mb-0">
-                  <thead class="table-light"><tr><th>Jam</th><th>Nama</th><th>Kelas</th><th>Nomor</th><th>Status</th></tr></thead>
-                  <tbody id="wa-log-tbody"><tr><td colspan="5" class="text-center text-muted py-3">Belum ada data.</td></tr></tbody>
+                  <thead class="table-light"><tr><th>Jam</th><th>Siswa</th><th>Penerima</th><th>Status</th></tr></thead>
+                  <tbody id="tg-log-tbody"><tr><td colspan="4" class="text-center text-muted py-3">Belum ada data.</td></tr></tbody>
                 </table>
               </div>
             </div>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm p-4">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <h6 class="fw-bold mb-0"><i class="bi bi-link-45deg me-1"></i> Tautan Telegram per siswa</h6>
+            <div class="d-flex gap-2 flex-wrap">
+              <select id="tg-kelas" class="form-select form-select-sm" style="width:auto" onchange="loadTgLinks()"></select>
+              <button class="btn btn-sm btn-outline-primary" onclick="buatKodeTgUi()"><i class="bi bi-plus-circle me-1"></i> Buat tautan yang belum ada</button>
+              <button class="btn btn-sm btn-outline-success" onclick="unduhCsvTautan()"><i class="bi bi-download me-1"></i> Unduh CSV</button>
+              <button class="btn btn-sm btn-outline-secondary" onclick="cekPesanTg()"><i class="bi bi-arrow-repeat me-1"></i> Cek pesan masuk</button>
+            </div>
+          </div>
+          <p class="small text-muted mb-3">Bagikan tautan ke orang tua (mis. lewat wali kelas). Orang tua klik tautan lalu tekan <b>Start</b> di Telegram; dalam sekitar 1 menit mereka terhubung dan menerima pesan kehadiran. Satu siswa boleh punya beberapa penerima (ayah dan ibu memakai tautan yang sama). Orang tua bisa berhenti kapan saja dengan mengetik <code>/stop</code>. Jangan bagikan tautan satu siswa ke orang lain.</p>
+          <div class="table-responsive" style="max-height:520px">
+            <table class="table table-sm table-hover align-middle mb-0">
+              <thead class="table-light"><tr><th>Siswa</th><th>Kelas</th><th>Penerima terhubung</th><th class="text-end">Tautan</th></tr></thead>
+              <tbody id="tg-links-tbody"><tr><td colspan="4" class="text-center text-muted py-3">Memuat...</td></tr></tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -718,11 +698,6 @@
               <input type="text" id="input-uid" class="form-control" placeholder="Klik kolom ini lalu scan kartu..." autocomplete="off">
               <div class="form-text">Kosongkan jika siswa belum punya kartu.</div>
             </div>
-            <div class="mb-3">
-              <label class="form-label">No. WhatsApp Orang Tua</label>
-              <input type="tel" id="input-wa" class="form-control" placeholder="08xxxxxxxxxx" autocomplete="off">
-              <div class="form-text">Penerima notifikasi kehadiran. Boleh diawali 08 atau 62. Kosongkan jika tidak ada.</div>
-            </div>
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
@@ -774,7 +749,7 @@
     // Tempel URL Web App Apps Script (berakhiran /exec) di antara tanda kutip:
     //   const API_URL = 'https://script.google.com/macros/s/XXXXXXXX/exec';
     // =====================================================
-    const API_URL = 'https://script.google.com/macros/s/AKfycbxdJRa7F2VBJ4EmRATIM05lsxbbSglmXjNDRyd-uwxyiAUQJ1Qpvnoa5TpLvx0QIVSW/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxWlGagx_k8whx0GmvPH2P8k_-htYPKv-dBRzX-hKnSOHbPcWdNiDOWItvz1xQ02mabww/exec';
 
     // Cadangan: bila server tidak mengirim batas diam, admin keluar otomatis setelah 30 menit tanpa aktivitas
     const DEFAULT_IDLE_SECONDS = 1800;
@@ -964,8 +939,9 @@
     function wipeAppData() {
       masterSiswaList = []; masterKelasList = []; currentRekapData = []; scanRecent = []; scanQueue = [];
       jadwalData = { enabled: true, rows: [], libur: [] };
-      const wt = document.getElementById('wa-token'); if (wt) wt.value = '';
-      ['siswa-tbody', 'absensi-tbody', 'rekap-tbody', 'kelas-tbody', 'jadwal-tbody', 'libur-tbody', 'scan-recent-tbody', 'wa-log-tbody'].forEach(id => {
+      tgLinksData = [];
+      const tt = document.getElementById('tg-token'); if (tt) tt.value = '';
+      ['siswa-tbody', 'absensi-tbody', 'rekap-tbody', 'kelas-tbody', 'jadwal-tbody', 'libur-tbody', 'scan-recent-tbody', 'tg-log-tbody', 'tg-links-tbody'].forEach(id => {
         const el = document.getElementById(id); if (el) el.innerHTML = '';
       });
       ['absensi-table-container', 'rekap-result-container'].forEach(id => {
@@ -1120,7 +1096,7 @@
       else if (menuName === 'rekap') populateRekapDropdowns();
       else if (menuName === 'kelas') loadKelasPage();
       else if (menuName === 'jadwal') loadJadwalPage();
-      else if (menuName === 'wa') loadWaPage();
+      else if (menuName === 'tg') loadTgPage();
     }
 
     // ==========================================
@@ -1484,7 +1460,7 @@
       document.getElementById('check-all-siswa').checked = false;
 
       if (data.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-4">Tidak ada data siswa.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">Tidak ada data siswa.</td></tr>';
         updateBulkDeleteButton();
         return;
       }
@@ -1498,7 +1474,6 @@
           <td><span class="badge bg-secondary">${esc(s.kelas)}</span></td>
           <td>${esc(s.jk)}</td>
           <td>${s.uid ? `<code>${esc(s.uid)}</code>` : '<span class="text-muted small">belum ada kartu</span>'}</td>
-          <td>${s.wa ? `<span class="small">${esc(s.wa)}</span>` : '<span class="text-muted small">-</span>'}</td>
           <td class="text-center">
             <button class="btn btn-sm btn-warning me-1" data-action="edit" data-nis="${esc(s.nis)}" title="Edit"><i class="bi bi-pencil"></i></button>
             <button class="btn btn-sm btn-danger" data-action="delete" data-nis="${esc(s.nis)}" title="Hapus"><i class="bi bi-trash"></i></button>
@@ -1540,7 +1515,6 @@
       fillKelasSelect('input-kelas', siswa.kelas);
       document.getElementById('input-jk').value = siswa.jk;
       document.getElementById('input-uid').value = siswa.uid || '';
-      document.getElementById('input-wa').value = siswa.wa || '';
       modalSiswaInstance.show();
     }
 
@@ -1552,8 +1526,7 @@
         nama: document.getElementById('input-nama').value,
         kelas: document.getElementById('input-kelas').value,
         jk: document.getElementById('input-jk').value,
-        uid: document.getElementById('input-uid').value,
-        wa: document.getElementById('input-wa').value
+        uid: document.getElementById('input-uid').value
       };
 
       const res = oldNis
@@ -1595,12 +1568,12 @@
 
     function downloadTemplateExcel() {
       const ws = XLSX.utils.aoa_to_sheet([
-        ['nis', 'nama siswa', 'kelas', 'jenis kelamin', 'uid kartu', 'no wa ortu'],
-        ['1001', 'Ahmad Fauzi', 'X-IPA-1', 'L', '0012345678', '081234567890'],
-        ['1002', 'Siti Aminah', 'X-IPA-1', 'P', '', '']
+        ['nis', 'nama siswa', 'kelas', 'jenis kelamin', 'uid kartu'],
+        ['1001', 'Ahmad Fauzi', 'X-IPA-1', 'L', '0012345678'],
+        ['1002', 'Siti Aminah', 'X-IPA-1', 'P', '']
       ]);
       // Paksa kolom NIS & UID bertipe teks agar angka nol di depan tidak hilang
-      ['A2', 'A3', 'E2', 'E3', 'F2', 'F3'].forEach(addr => { if (ws[addr]) { ws[addr].t = 's'; ws[addr].z = '@'; } });
+      ['A2', 'A3', 'E2', 'E3'].forEach(addr => { if (ws[addr]) { ws[addr].t = 's'; ws[addr].z = '@'; } });
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Template_Siswa');
       XLSX.writeFile(wb, 'Template_Import_Siswa.xlsx');
@@ -1635,8 +1608,7 @@
               nama: getVal(['nama siswa', 'nama']),
               kelas: getVal(['kelas']),
               jk: getVal(['jenis kelamin', 'jenis kelamin : l/p', 'jk', 'l/p']),
-              uid: getVal(['uid kartu', 'uid', 'uid_kartu', 'rfid', 'no kartu', 'kartu']),
-              wa: getVal(['no wa ortu', 'no_wa_ortu', 'no wa', 'wa ortu', 'whatsapp', 'no whatsapp', 'no hp ortu', 'hp ortu', 'no hp'])
+              uid: getVal(['uid kartu', 'uid', 'uid_kartu', 'rfid', 'no kartu', 'kartu'])
             };
           });
 
@@ -1654,120 +1626,184 @@
 
 
     // ==========================================
-    // 5c. WHATSAPP ORANG TUA (Cloud API)
+    // 5c. TELEGRAM ORANG TUA (Bot API)
     // ==========================================
-    function waAlert(msg, type) {
-      const box = document.getElementById('wa-alert');
+    let tgLinksData = [];
+    let tgSettingsCache = null;
+
+    function tgAlert(msg, type) {
+      const box = document.getElementById('tg-alert');
       if (!msg) { box.classList.add('d-none'); return; }
       box.className = 'alert alert-' + (type || 'info') + ' py-2 small';
       box.textContent = msg;
     }
 
-    let waSettingsCache = null;
-    function waProviderChanged() {
-      const infobip = document.getElementById('wa-provider').value === 'infobip';
-      document.getElementById('wa-meta-fields').classList.toggle('d-none', infobip);
-      document.getElementById('wa-infobip-fields').classList.toggle('d-none', !infobip);
-      document.getElementById('wa-token-label').textContent = infobip ? 'API Key' : 'Access Token';
-      document.getElementById('wa-token').placeholder = infobip ? 'Tempel API key baru (kosongkan jika tidak diubah)' : 'Tempel token baru (kosongkan jika tidak diubah)';
-      document.getElementById('wa-token-help').textContent = infobip
-        ? 'Dibuat di portal Infobip > API keys. Disimpan aman di server Apps Script, tidak pernah ditampilkan lagi.'
-        : 'Disimpan aman di server Apps Script, tidak pernah ditampilkan lagi. Gunakan token permanen System User.';
-      const tersimpan = !!(waSettingsCache && (infobip ? waSettingsCache.tokenSetInfobip : waSettingsCache.tokenSetMeta));
-      const ts = document.getElementById('wa-token-state');
-      ts.textContent = tersimpan ? 'tersimpan' : 'belum ada';
-      ts.className = 'badge ms-1 ' + (tersimpan ? 'bg-success' : 'bg-secondary');
-    }
-
-    function waFormPayload() {
-      return {
-        aktif: document.getElementById('wa-aktif').checked,
-        provider: document.getElementById('wa-provider').value,
-        phoneId: document.getElementById('wa-phone-id').value,
-        infobipBase: document.getElementById('wa-ib-base').value,
-        infobipSender: document.getElementById('wa-ib-sender').value,
-        template: document.getElementById('wa-template').value,
-        lang: document.getElementById('wa-lang').value
-      };
-    }
-
-    async function loadWaPage() {
-      waAlert('');
-      document.getElementById('wa-log-tgl').value = document.getElementById('wa-log-tgl').value || todayStr();
-      const res = await api('getWaSettings');
-      if (!res.success) { waAlert(res.message, 'danger'); return; }
-      waSettingsCache = res;
-      document.getElementById('wa-aktif').checked = !!res.aktif;
-      document.getElementById('wa-provider').value = res.provider || 'meta';
-      document.getElementById('wa-ib-base').value = res.infobipBase || '';
-      document.getElementById('wa-ib-sender').value = res.infobipSender || '';
-      document.getElementById('wa-phone-id').value = res.phoneId || '';
-      document.getElementById('wa-template').value = res.template || '';
-      document.getElementById('wa-lang').value = res.lang || 'id';
-      document.getElementById('wa-token').value = '';
-      waProviderChanged();
-      const b = document.getElementById('wa-status-badge');
-      if (!res.aktif) { b.textContent = 'Nonaktif'; b.className = 'badge bg-secondary'; }
-      else if (res.triggerOn === false || res.triggerOn === null) { b.textContent = 'Aktif, pengirim otomatis belum terpasang'; b.className = 'badge bg-warning text-dark'; }
+    async function loadTgPage() {
+      tgAlert('');
+      const tgl = document.getElementById('tg-log-tgl');
+      tgl.value = tgl.value || todayStr();
+      const [res, resKelas] = await Promise.all([api('getTgSettings'), api('getKelasList')]);
+      if (!res.success) { tgAlert(res.message, 'danger'); return; }
+      tgSettingsCache = res;
+      if (resKelas.success) masterKelasList = resKelas.data;
+      const sel = document.getElementById('tg-kelas');
+      const cur = sel.value || 'ALL';
+      sel.innerHTML = kelasOptions(cur, 'Semua kelas', 'ALL');
+      sel.value = cur;
+      document.getElementById('tg-aktif').checked = !!res.aktif;
+      document.getElementById('tg-token').value = '';
+      document.getElementById('tg-pesan').value = res.pesan || res.pesanDefault || '';
+      const ts = document.getElementById('tg-token-state');
+      ts.textContent = res.tokenSet ? 'tersimpan' : 'belum ada';
+      ts.className = 'badge ms-1 ' + (res.tokenSet ? 'bg-success' : 'bg-secondary');
+      document.getElementById('tg-bot-info').textContent = res.bot ? 'Bot: @' + res.bot : '';
+      document.getElementById('tg-stat').textContent = res.jumlahPenerima + ' penerima terhubung untuk ' + res.jumlahSiswa + ' siswa.';
+      const b = document.getElementById('tg-status-badge');
+      if (!res.tokenSet) { b.textContent = 'Belum diatur'; b.className = 'badge bg-secondary'; }
+      else if (!res.aktif) { b.textContent = 'Nonaktif'; b.className = 'badge bg-secondary'; }
+      else if (res.triggerOn !== true) { b.textContent = 'Aktif, pengirim otomatis belum terpasang'; b.className = 'badge bg-warning text-dark'; }
       else { b.textContent = 'Aktif'; b.className = 'badge bg-success'; }
-      if (res.aktif && res.triggerOn !== true) {
-        waAlert('Pengirim otomatis (trigger) belum terpasang. Jalankan fungsi setupWhatsApp sekali dari editor Apps Script, lalu deploy versi baru. Sementara itu pesan bisa dikirim lewat tombol "Kirim antrean sekarang".', 'warning');
+      if (res.tokenSet && res.triggerOn !== true) {
+        tgAlert('Pengirim otomatis (trigger) belum terpasang. Jalankan fungsi setupTelegram sekali dari editor Apps Script, lalu deploy versi baru. Sementara itu gunakan tombol "Cek pesan masuk" dan "Kirim antrean sekarang".', 'warning');
       }
-      loadWaLog();
+      loadTgLinks();
+      loadTgLog();
     }
 
-    document.getElementById('form-wa').addEventListener('submit', async function (e) {
+    function tgPesanDefault() {
+      document.getElementById('tg-pesan').value = (tgSettingsCache && tgSettingsCache.pesanDefault) || '';
+    }
+
+    document.getElementById('form-tg').addEventListener('submit', async function (e) {
       e.preventDefault();
-      const res = await api('saveWaSettings', Object.assign(waFormPayload(), { token: document.getElementById('wa-token').value }));
-      if (!res.success) { waAlert(res.message, 'danger'); return; }
-      await loadWaPage();
-      waAlert(res.message, res.triggerWarning ? 'warning' : 'success');
+      const res = await api('saveTgSettings', {
+        aktif: document.getElementById('tg-aktif').checked,
+        token: document.getElementById('tg-token').value,
+        pesan: document.getElementById('tg-pesan').value
+      });
+      if (!res.success) { tgAlert(res.message, 'danger'); return; }
+      await loadTgPage();
+      tgAlert(res.message, res.triggerWarning ? 'warning' : 'success');
     });
 
-    async function hapusTokenWa() {
-      if (!confirm('Hapus token / API key penyedia yang dipilih? Pengiriman WhatsApp akan berhenti sampai diisi lagi.')) return;
-      const res = await api('saveWaSettings', Object.assign(waFormPayload(), { aktif: false, hapusToken: true }));
-      await loadWaPage();
-      waAlert(res.success ? 'Kunci dihapus dan notifikasi dinonaktifkan.' : res.message, res.success ? 'success' : 'danger');
+    async function hapusTokenTg() {
+      if (!confirm('Hapus token bot? Pengiriman Telegram berhenti dan orang tua tidak bisa menghubungkan diri sampai token baru diisi.')) return;
+      const res = await api('saveTgSettings', {
+        aktif: false, pesan: document.getElementById('tg-pesan').value, hapusToken: true
+      });
+      await loadTgPage();
+      tgAlert(res.success ? 'Token dihapus dan notifikasi dinonaktifkan.' : res.message, res.success ? 'success' : 'danger');
     }
 
-    async function kirimUjiWa() {
-      const no = document.getElementById('wa-test-no').value;
-      if (!no.trim()) { waAlert('Isi nomor tujuan pesan uji.', 'warning'); return; }
-      const res = await api('testWa', { nomor: no });
-      waAlert(res.message, res.success ? 'success' : 'danger');
+    async function ujiTg() {
+      const res = await api('testTg');
+      tgAlert(res.message, res.success ? 'success' : 'danger');
     }
 
-    const WA_BADGE = { TERKIRIM: 'success', MENUNGGU: 'warning text-dark', MEMPROSES: 'warning text-dark', GAGAL: 'danger' };
-    async function loadWaLog() {
-      const tgl = document.getElementById('wa-log-tgl').value || todayStr();
-      const res = await api('getWaLog', { tanggal: tgl }, { silent: true });
-      if (!res.success) { waAlert(res.message, 'danger'); return; }
-      document.getElementById('wa-sum-terkirim').textContent = res.ringkasan.terkirim;
-      document.getElementById('wa-sum-menunggu').textContent = res.ringkasan.menunggu;
-      document.getElementById('wa-sum-gagal').textContent = res.ringkasan.gagal;
-      const tb = document.getElementById('wa-log-tbody');
-      if (!res.data.length) { tb.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Belum ada pesan pada tanggal ini.</td></tr>'; return; }
+    async function cekPesanTg() {
+      const res = await api('hubungkanTg');
+      tgAlert(res.message, res.success ? 'success' : 'danger');
+      loadTgLinks();
+    }
+
+    async function loadTgLinks() {
+      const kelas = document.getElementById('tg-kelas').value || 'ALL';
+      const res = await api('getTgLinks', { kelas: kelas }, { silent: true });
+      const tb = document.getElementById('tg-links-tbody');
+      if (!res.success) { tgAlert(res.message, 'danger'); return; }
+      tgLinksData = res.data;
+      if (!res.data.length) { tb.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Tidak ada siswa.</td></tr>'; return; }
+      tb.innerHTML = res.data.map(r => {
+        const pen = r.penerima.length
+          ? r.penerima.map(p => `<span class="badge bg-light text-dark border me-1 mb-1">${esc(p.nama || p.chatId)}${p.username ? ' @' + esc(p.username) : ''}
+              <a href="#" class="text-danger text-decoration-none ms-1" title="Hapus penerima" data-act="del" data-nis="${esc(r.nis)}" data-chat="${esc(p.chatId)}">&times;</a></span>`).join('')
+          : '<span class="text-muted small">belum ada</span>';
+        const link = r.link
+          ? `<button class="btn btn-sm btn-outline-primary" data-act="copy" data-nis="${esc(r.nis)}"><i class="bi bi-clipboard"></i> Salin</button>
+             <button class="btn btn-sm btn-outline-secondary" title="Buat tautan baru (tautan lama tidak berlaku)" data-act="reset" data-nis="${esc(r.nis)}"><i class="bi bi-arrow-counterclockwise"></i></button>`
+          : (document.getElementById('tg-bot-info').textContent
+              ? `<button class="btn btn-sm btn-outline-primary" data-act="reset" data-nis="${esc(r.nis)}">Buat tautan</button>`
+              : '<span class="text-muted small">isi token dulu</span>');
+        return `<tr><td>${esc(r.nama)}<div class="text-muted small">NIS ${esc(r.nis)}</div></td><td>${esc(r.kelas)}</td><td>${pen}</td><td class="text-end text-nowrap">${link}</td></tr>`;
+      }).join('');
+    }
+
+    document.getElementById('tg-links-tbody').addEventListener('click', async function (e) {
+      const el = e.target.closest('[data-act]');
+      if (!el) return;
+      e.preventDefault();
+      const nis = el.dataset.nis;
+      if (el.dataset.act === 'copy') {
+        const row = tgLinksData.find(x => x.nis === nis);
+        if (!row) return;
+        try { await navigator.clipboard.writeText(row.link); tgAlert('Tautan ' + row.nama + ' disalin.', 'success'); }
+        catch (err) { window.prompt('Salin tautan ini:', row.link); }
+      } else if (el.dataset.act === 'reset') {
+        const row = tgLinksData.find(x => x.nis === nis);
+        if (row && row.link && !confirm('Buat tautan baru untuk ' + row.nama + '? Tautan lama tidak berlaku lagi (penerima yang sudah terhubung tetap menerima pesan).')) return;
+        const res = await api('resetKodeTg', { nis: nis });
+        tgAlert(res.message, res.success ? 'success' : 'danger');
+        loadTgLinks();
+      } else if (el.dataset.act === 'del') {
+        if (!confirm('Hapus penerima ini dari siswa tersebut? Ia tidak akan menerima pesan lagi.')) return;
+        const res = await api('hapusPenerimaTg', { nis: nis, chatId: el.dataset.chat });
+        tgAlert(res.message, res.success ? 'success' : 'danger');
+        loadTgLinks();
+      }
+    });
+
+    async function buatKodeTgUi() {
+      if (!document.getElementById('tg-bot-info').textContent) { tgAlert('Isi dan simpan token bot terlebih dahulu.', 'warning'); return; }
+      const res = await api('buatKodeTg', { kelas: document.getElementById('tg-kelas').value || 'ALL' });
+      tgAlert(res.message, res.success ? 'success' : 'danger');
+      loadTgLinks();
+    }
+
+    function unduhCsvTautan() {
+      const rows = tgLinksData.filter(r => r.link);
+      if (!rows.length) { tgAlert('Belum ada tautan untuk diunduh. Klik "Buat tautan yang belum ada" dulu.', 'warning'); return; }
+      const q = v => {
+        let t = String(v === null || v === undefined ? '' : v);
+        if (/^[=+\-@]/.test(t)) t = "'" + t;
+        return '"' + t.replace(/"/g, '""') + '"';
+      };
+      const csv = '﻿' + ['NIS,Nama,Kelas,Tautan Telegram'].concat(rows.map(r => [q(r.nis), q(r.nama), q(r.kelas), q(r.link)].join(','))).join('\r\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = 'tautan-telegram-ortu.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+
+    const TG_BADGE = { TERKIRIM: 'success', MENUNGGU: 'warning text-dark', MEMPROSES: 'warning text-dark', GAGAL: 'danger' };
+    async function loadTgLog() {
+      const tgl = document.getElementById('tg-log-tgl').value || todayStr();
+      const res = await api('getTgLog', { tanggal: tgl }, { silent: true });
+      if (!res.success) { tgAlert(res.message, 'danger'); return; }
+      document.getElementById('tg-sum-terkirim').textContent = res.ringkasan.terkirim;
+      document.getElementById('tg-sum-menunggu').textContent = res.ringkasan.menunggu;
+      document.getElementById('tg-sum-gagal').textContent = res.ringkasan.gagal;
+      const tb = document.getElementById('tg-log-tbody');
+      if (!res.data.length) { tb.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Belum ada pesan pada tanggal ini.</td></tr>'; return; }
       tb.innerHTML = res.data.map(r => `
         <tr>
           <td>${esc(r.jam)}</td>
-          <td>${esc(r.nama)}<div class="text-muted small">${esc(r.statusAbsen)}</div></td>
-          <td>${esc(r.kelas)}</td>
-          <td class="small">${esc(r.nomor)}</td>
-          <td><span class="badge bg-${WA_BADGE[r.status] || 'secondary'}">${esc(r.status)}</span>${r.error ? `<div class="text-danger small">${esc(r.error)}</div>` : ''}</td>
+          <td>${esc(r.nama)}<div class="text-muted small">${esc(r.kelas)} &bull; ${esc(r.statusAbsen)}</div></td>
+          <td class="small">${esc(r.penerima)}</td>
+          <td><span class="badge bg-${TG_BADGE[r.status] || 'secondary'}">${esc(r.status)}</span>${r.error ? `<div class="text-danger small">${esc(r.error)}</div>` : ''}</td>
         </tr>`).join('');
     }
 
-    async function kirimAntreanWaSekarang() {
-      const res = await api('kirimAntreanWa');
-      waAlert(res.message, res.success ? 'success' : 'danger');
-      loadWaLog();
+    async function kirimAntreanTgSekarang() {
+      const res = await api('kirimAntreanTg');
+      tgAlert(res.message, res.success ? 'success' : 'danger');
+      loadTgLog();
     }
 
-    async function retryWaGagalUi() {
-      const res = await api('retryWaGagal', { tanggal: document.getElementById('wa-log-tgl').value || '' });
-      waAlert(res.message, res.success ? 'success' : 'danger');
-      loadWaLog();
+    async function retryTgGagalUi() {
+      const res = await api('retryTgGagal', { tanggal: document.getElementById('tg-log-tgl').value || '' });
+      tgAlert(res.message, res.success ? 'success' : 'danger');
+      loadTgLog();
     }
 
     // ==========================================
