@@ -266,11 +266,11 @@
         <div class="card border-0 shadow-sm p-4">
           <div class="d-flex justify-content-between align-items-center mb-3">
             <h5 class="fw-bold mb-0">Scan Terakhir Hari Ini</h5>
-            <span class="badge bg-success fs-6">Hadir hari ini: <span id="scan-total">0</span></span>
+            <span><span class="badge bg-success fs-6">Hadir: <span id="scan-total">0</span></span> <span class="badge bg-primary fs-6">Pulang: <span id="scan-total-pulang">0</span></span></span>
           </div>
           <div class="table-responsive">
             <table class="table table-sm align-middle mb-0">
-              <thead class="table-light"><tr><th>Jam</th><th class="col-nis">NIS</th><th>Nama</th><th>Kelas</th><th>Status</th></tr></thead>
+              <thead class="table-light"><tr><th>Masuk</th><th>Pulang</th><th class="col-nis">NIS</th><th>Nama</th><th>Kelas</th><th>Status</th></tr></thead>
               <tbody id="scan-recent-tbody"></tbody>
             </table>
           </div>
@@ -313,7 +313,8 @@
                 <tr>
                   <th width="50">No.</th><th>NIS</th><th>Nama Siswa</th>
                   <th class="text-center" width="80">L/P</th>
-                  <th class="text-center" width="170">Jam Scan</th>
+                  <th class="text-center" width="130">Jam Masuk</th>
+                  <th class="text-center" width="110">Jam Pulang</th>
                   <th class="text-center">Status Kehadiran</th>
                 </tr>
               </thead>
@@ -411,13 +412,14 @@
           <div class="table-responsive">
             <table class="table align-middle">
               <thead class="table-light">
-                <tr><th>Hari</th><th class="text-center" width="90">Aktif</th><th>Jam Buka</th><th>Batas Tepat Waktu</th><th>Jam Tutup</th></tr>
+                <tr><th>Hari</th><th class="text-center" width="90">Aktif</th><th>Jam Buka</th><th>Batas Tepat Waktu</th><th>Jam Tutup</th><th>Pulang Mulai</th><th>Pulang Tutup</th></tr>
               </thead>
               <tbody id="jadwal-tbody"></tbody>
             </table>
           </div>
           <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-2">
-            <div class="text-muted small">Scan setelah <b>Batas Tepat Waktu</b> dicatat <b>Hadir (Terlambat)</b>. Scan sebelum Jam Buka atau sesudah Jam Tutup ditolak.</div>
+            <div class="text-muted small">Scan setelah <b>Batas Tepat Waktu</b> dicatat <b>Hadir (Terlambat)</b>. Scan sebelum Jam Buka atau sesudah Jam Tutup ditolak.
+              <br><b>Jam pulang (opsional):</b> scan sejak <b>Pulang Mulai</b> dicatat sebagai jam pulang siswa yang sudah hadir. Kosongkan bila tidak memakai scan pulang. Pulang Tutup boleh kosong (sampai akhir hari).</div>
             <button class="btn btn-primary" onclick="simpanJadwal()"><i class="bi bi-save me-1"></i> Simpan Jadwal</button>
           </div>
         </div>
@@ -480,6 +482,12 @@
                   <textarea id="tg-pesan" class="form-control" rows="4" maxlength="1000"></textarea>
                   <div class="form-text">Variabel: <code>{nama}</code> <code>{kelas}</code> <code>{status}</code> (hadir tepat waktu / terlambat / hadir) <code>{jam}</code> <code>{tanggal}</code>.
                     <a href="#" onclick="tgPesanDefault();return false;">Pakai teks bawaan</a></div>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold">Isi pesan saat siswa <u>pulang</u></label>
+                  <textarea id="tg-pesan-pulang" class="form-control" rows="3" maxlength="1000"></textarea>
+                  <div class="form-text">Dikirim saat siswa scan pulang (perlu Jam Pulang di menu Jadwal Absen). Variabel sama: <code>{nama}</code> <code>{kelas}</code> <code>{jam}</code> <code>{tanggal}</code>.
+                    <a href="#" onclick="tgPesanPulangDefault();return false;">Pakai teks bawaan</a></div>
                 </div>
                 <div class="d-flex gap-2 flex-wrap">
                   <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i> Simpan</button>
@@ -617,6 +625,7 @@
                 <tr>
                   <th width="50">No.</th><th>NIS</th><th class="text-start">Nama Siswa</th><th>Kelas</th><th>L/P</th>
                   <th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alfa</th><th>Terlambat</th><th>Persentase</th>
+                  <th class="rekap-harian">Jam Masuk</th><th class="rekap-harian">Jam Pulang</th>
                 </tr>
               </thead>
               <tbody id="rekap-tbody"></tbody>
@@ -802,7 +811,7 @@
     let jadwalData = { enabled: true, rows: [], libur: [] };
     let currentAbsJadwal = null;
     let currentRekapData = [];
-    let currentRekapPeriodLabel = '';
+    let currentRekapPeriodLabel = '', currentRekapType = 'bulanan';
     let modalSiswaInstance;
     let loaderCount = 0;
     let rekapRequestId = 0;
@@ -1155,7 +1164,7 @@
     // ==========================================
     let scanClockTimer = null, scanFocusTimer = null, scanResetTimer = null, scanRefreshTimer = null;
     let scanQueue = [], scanBusy = false;
-    let scanRecent = [], scanTotalHadir = 0;
+    let scanRecent = [], scanTotalHadir = 0, scanTotalPulang = 0;
     let audioCtx = null;
 
     function isScanViewVisible() {
@@ -1202,6 +1211,7 @@
       if (res.success) {
         scanRecent = res.data.slice();
         scanTotalHadir = res.totalHadir;
+        scanTotalPulang = res.totalPulang || 0;
         renderScanRecent();
         document.getElementById('scan-jadwal-info').innerHTML = jadwalSummary(res.jadwal, 'jadwal umum');
       }
@@ -1209,14 +1219,16 @@
 
     function renderScanRecent() {
       document.getElementById('scan-total').textContent = scanTotalHadir;
+      document.getElementById('scan-total-pulang').textContent = scanTotalPulang;
       const tbody = document.getElementById('scan-recent-tbody');
       if (scanRecent.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Belum ada scan hari ini.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Belum ada scan hari ini.</td></tr>';
         return;
       }
       tbody.innerHTML = scanRecent.slice(0, 15).map(r => `
         <tr>
           <td class="fw-semibold">${esc(r.waktu)}</td>
+          <td class="fw-semibold text-primary">${esc(r.pulang || '')}</td>
           <td class="col-nis">${esc(r.nis)}</td>
           <td>${esc(r.nama)}</td>
           <td><span class="badge bg-secondary">${esc(r.kelas)}</span></td>
@@ -1265,12 +1277,23 @@
         scanRecent.unshift({ nis: s.nis, nama: s.nama, kelas: s.kelas, status: 'Hadir', waktu: res.waktu, keterangan: res.keterangan });
         scanTotalHadir++;
         renderScanRecent();
+      } else if (res.success && res.type === 'pulang') {
+        const s = res.siswa;
+        showScanResult('ok', 'bi-box-arrow-right', s.nama, siswaLine(s), `PULANG pukul ${res.pulang}`);
+        beep('ok');
+        const ex = scanRecent.findIndex(x => x.nama === s.nama && x.kelas === s.kelas && (!s.nis || x.nis === s.nis));
+        const rec = ex >= 0 ? scanRecent.splice(ex, 1)[0] : { nis: s.nis, nama: s.nama, kelas: s.kelas, status: 'Hadir', waktu: res.waktu, keterangan: res.keterangan };
+        rec.pulang = res.pulang;
+        scanRecent.unshift(rec);
+        scanTotalPulang++;
+        renderScanRecent();
       } else if (res.success && res.type === 'duplicate') {
         const s = res.siswa;
-        const info = res.status === 'Hadir' ? `Sudah absen pukul ${res.waktu || '-'}` : `Sudah tercatat: ${res.status}`;
+        const info = res.pulang ? `Sudah scan pulang pukul ${res.pulang}`
+          : (res.status === 'Hadir' ? `Sudah absen pukul ${res.waktu || '-'}` : `Sudah tercatat: ${res.status}`);
         showScanResult('dup', 'bi-exclamation-circle-fill', s.nama, siswaLine(s), info);
         beep('dup');
-      } else if (res.type === 'closed') {
+      } else if (res.type === 'closed' || res.type === 'belum_masuk') {
         const s = res.siswa;
         showScanResult('err', 'bi-slash-circle-fill', s ? s.nama : 'Absen tidak dibuka', s ? siswaLine(s) : '', res.message);
         beep('err');
@@ -1739,6 +1762,7 @@
       document.getElementById('tg-aktif').checked = !!res.aktif;
       document.getElementById('tg-token').value = '';
       document.getElementById('tg-pesan').value = res.pesan || res.pesanDefault || '';
+      document.getElementById('tg-pesan-pulang').value = res.pesanPulang || res.pesanPulangDefault || '';
       const ts = document.getElementById('tg-token-state');
       ts.textContent = res.tokenSet ? 'tersimpan' : 'belum ada';
       ts.className = 'badge ms-1 ' + (res.tokenSet ? 'bg-success' : 'bg-secondary');
@@ -1756,6 +1780,10 @@
       loadTgLog();
     }
 
+    function tgPesanPulangDefault() {
+      document.getElementById('tg-pesan-pulang').value = (tgSettingsCache && tgSettingsCache.pesanPulangDefault) || '';
+    }
+
     function tgPesanDefault() {
       document.getElementById('tg-pesan').value = (tgSettingsCache && tgSettingsCache.pesanDefault) || '';
     }
@@ -1765,7 +1793,8 @@
       const res = await api('saveTgSettings', {
         aktif: document.getElementById('tg-aktif').checked,
         token: document.getElementById('tg-token').value,
-        pesan: document.getElementById('tg-pesan').value
+        pesan: document.getElementById('tg-pesan').value,
+        pesanPulang: document.getElementById('tg-pesan-pulang').value
       });
       if (!res.success) { tgAlert(res.message, 'danger'); return; }
       await loadTgPage();
@@ -1775,7 +1804,7 @@
     async function hapusTokenTg() {
       if (!confirm('Hapus token bot? Pengiriman Telegram berhenti dan orang tua tidak bisa menghubungkan diri sampai token baru diisi.')) return;
       const res = await api('saveTgSettings', {
-        aktif: false, pesan: document.getElementById('tg-pesan').value, hapusToken: true
+        aktif: false, pesan: document.getElementById('tg-pesan').value, pesanPulang: document.getElementById('tg-pesan-pulang').value, hapusToken: true
       });
       await loadTgPage();
       tgAlert(res.success ? 'Token dihapus dan notifikasi dinonaktifkan.' : res.message, res.success ? 'success' : 'danger');
@@ -1909,7 +1938,8 @@
       if (jd.status === 'nonaktif' || jd.status === 'tidak_ada') {
         return `<i class="bi bi-calendar-x me-1"></i>Tidak ada jadwal absen pada hari ${HARI_NAMA[jd.hari]}${sc}.`;
       }
-      return `<i class="bi bi-clock me-1"></i>Jadwal ${HARI_NAMA[jd.hari]}${sc}: buka <b>${esc(jd.buka)}</b> • tepat waktu s.d. <b>${esc(jd.batas)}</b> • tutup <b>${esc(jd.tutup)}</b>`;
+      return `<i class="bi bi-clock me-1"></i>Jadwal ${HARI_NAMA[jd.hari]}${sc}: buka <b>${esc(jd.buka)}</b> • tepat waktu s.d. <b>${esc(jd.batas)}</b> • tutup <b>${esc(jd.tutup)}</b>`
+        + (jd.pulang ? ` • pulang <b>${esc(jd.pulang)}</b>${jd.pulangTutup ? ' s.d. <b>' + esc(jd.pulangTutup) + '</b>' : ''}` : '');
     }
 
     function renderAbsJadwalInfo(jd, kelas) {
@@ -2055,6 +2085,8 @@
             <td><input type="time" class="form-control form-control-sm jd-buka" value="${esc(buka)}" ${dis}></td>
             <td><input type="time" class="form-control form-control-sm jd-batas" value="${esc(batas)}" ${dis}></td>
             <td><input type="time" class="form-control form-control-sm jd-tutup" value="${esc(tutup)}" ${dis}></td>
+            <td><input type="time" class="form-control form-control-sm jd-pulang" value="${esc(r.pulang || '')}" ${dis}></td>
+            <td><input type="time" class="form-control form-control-sm jd-pulang-tutup" value="${esc(r.pulangTutup || '')}" ${dis}></td>
           </tr>`;
       }
       document.getElementById('jadwal-tbody').innerHTML = html;
@@ -2084,7 +2116,9 @@
         aktif: tr.querySelector('.jd-aktif').checked,
         buka: tr.querySelector('.jd-buka').value,
         batas: tr.querySelector('.jd-batas').value,
-        tutup: tr.querySelector('.jd-tutup').value
+        tutup: tr.querySelector('.jd-tutup').value,
+        pulang: tr.querySelector('.jd-pulang').value,
+        pulangTutup: tr.querySelector('.jd-pulang-tutup').value
       }));
       const res = await api('saveJadwal', { kelas: kelas, rows: rows });
       alert(res.message);
@@ -2187,7 +2221,7 @@
       document.getElementById('abs-header-info').textContent = `Absensi Kelas ${kelas} (${formatTanggalIndo(tanggal)})`;
 
       if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Tidak ada siswa di kelas ini.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Tidak ada siswa di kelas ini.</td></tr>';
         container.classList.remove('d-none');
         return;
       }
@@ -2209,6 +2243,7 @@
             <td>${esc(s.nama)}</td>
             <td class="text-center">${esc(s.jk)}</td>
             <td class="text-center">${waktu}</td>
+            <td class="text-center">${s.pulang ? '<span class="badge bg-primary">' + esc(s.pulang) + '</span>' : '<span class="text-muted small">-</span>'}</td>
             <td class="text-center"><div class="btn-group" role="group">${radios}</div></td>
           </tr>`;
       }).join('');
@@ -2272,6 +2307,7 @@
       if (reqId !== rekapRequestId) return; // abaikan respons usang
       if (res.success) {
         currentRekapPeriodLabel = label;
+        currentRekapType = type;
         currentRekapData = res.data;
         renderTabelRekap(res.data, kelas);
       } else if (res.message && !res.unauthorized) {
@@ -2286,9 +2322,11 @@
 
       document.getElementById('rekap-title').textContent = `Laporan Rekap Absensi (${kelasLabel})`;
       document.getElementById('rekap-subtitle').textContent = currentRekapPeriodLabel;
+      const harian = currentRekapType === 'harian';
+      document.querySelectorAll('#tabel-rekap .rekap-harian').forEach(el => el.classList.toggle('d-none', !harian));
 
       if (data.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="11" class="text-center text-muted py-4">Tidak ada data untuk periode/kelas ini.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="13" class="text-center text-muted py-4">Tidak ada data untuk periode/kelas ini.</td></tr>';
       } else {
         tbody.innerHTML = data.map((r, i) => `
           <tr>
@@ -2303,6 +2341,7 @@
             <td class="text-center text-danger fw-bold">${r.alfa}</td>
             <td class="text-center fw-bold">${r.terlambat}</td>
             <td class="text-center fw-bold">${esc(r.persentase)}%</td>
+            ${harian ? `<td class="text-center">${esc(r.waktu || '-')}</td><td class="text-center text-primary">${esc(r.pulang || '-')}</td>` : ''}
           </tr>`).join('');
       }
       container.classList.remove('d-none');
@@ -2317,15 +2356,15 @@
         ['LAPORAN REKAPITULASI ABSENSI SISWA'],
         [currentRekapPeriodLabel + ' | ' + kelasText],
         [],
-        ['No.', 'NIS', 'Nama Siswa', 'Kelas', 'Jenis Kelamin (L/P)', 'Hadir', 'Sakit', 'Izin', 'Alfa', 'Terlambat', 'Persentase Kehadiran']
+        ['No.', 'NIS', 'Nama Siswa', 'Kelas', 'Jenis Kelamin (L/P)', 'Hadir', 'Sakit', 'Izin', 'Alfa', 'Terlambat', 'Persentase Kehadiran'].concat(currentRekapType === 'harian' ? ['Jam Masuk', 'Jam Pulang'] : [])
       ];
       currentRekapData.forEach((r, idx) => {
-        aoa.push([idx + 1, r.nis, r.nama, r.kelas, r.jk, r.hadir, r.sakit, r.izin, r.alfa, r.terlambat, r.persentase + '%']);
+        aoa.push([idx + 1, r.nis, r.nama, r.kelas, r.jk, r.hadir, r.sakit, r.izin, r.alfa, r.terlambat, r.persentase + '%'].concat(currentRekapType === 'harian' ? [r.waktu || '', r.pulang || ''] : []));
       });
 
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.aoa_to_sheet(aoa);
-      ws['!cols'] = [{ wch: 5 }, { wch: 15 }, { wch: 30 }, { wch: 12 }, { wch: 18 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 11 }, { wch: 20 }];
+      ws['!cols'] = [{ wch: 5 }, { wch: 15 }, { wch: 30 }, { wch: 12 }, { wch: 18 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 11 }, { wch: 20 }, { wch: 12 }, { wch: 12 }];
       XLSX.utils.book_append_sheet(wb, ws, 'Rekap_Absensi');
       XLSX.writeFile(wb, `Rekap_Absensi_${currentRekapPeriodLabel.replace(/[^a-zA-Z0-9]/g, '_')}.xlsx`);
     }
@@ -2333,24 +2372,26 @@
     function exportRekapPDF() {
       if (currentRekapData.length === 0) return;
       const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const land = currentRekapType === 'harian';   // harian memuat 2 kolom jam: kertas dibuat landscape
+      const W = land ? 297 : 210;
+      const doc = new jsPDF({ orientation: land ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
 
       const kelas = document.getElementById('rekap-kelas').value;
       const kelasText = kelas === 'ALL' ? 'Semua Kelas' : `Kelas ${kelas}`;
 
       doc.setFontSize(14);
       doc.setFont('helvetica', 'bold');
-      doc.text('LAPORAN REKAPITULASI ABSENSI SISWA', 105, 16, { align: 'center' });
+      doc.text('LAPORAN REKAPITULASI ABSENSI SISWA', W / 2, 16, { align: 'center' });
       doc.setFontSize(10);
       doc.setFont('helvetica', 'normal');
-      doc.text(`${currentRekapPeriodLabel}   |   ${kelasText}`, 105, 22, { align: 'center' });
+      doc.text(`${currentRekapPeriodLabel}   |   ${kelasText}`, W / 2, 22, { align: 'center' });
       doc.setLineWidth(0.5);
-      doc.line(14, 26, 196, 26);
+      doc.line(14, 26, W - 14, 26);
 
       doc.autoTable({
         startY: 30,
-        head: [['No', 'NIS', 'Nama Siswa', 'Kelas', 'L/P', 'Hadir', 'Sakit', 'Izin', 'Alfa', 'Terlambat', 'Kehadiran']],
-        body: currentRekapData.map((r, i) => [i + 1, r.nis, r.nama, r.kelas, r.jk, r.hadir, r.sakit, r.izin, r.alfa, r.terlambat, r.persentase + '%']),
+        head: [['No', 'NIS', 'Nama Siswa', 'Kelas', 'L/P', 'Hadir', 'Sakit', 'Izin', 'Alfa', 'Terlambat', 'Kehadiran'].concat(currentRekapType === 'harian' ? ['Masuk', 'Pulang'] : [])],
+        body: currentRekapData.map((r, i) => [i + 1, r.nis, r.nama, r.kelas, r.jk, r.hadir, r.sakit, r.izin, r.alfa, r.terlambat, r.persentase + '%'].concat(currentRekapType === 'harian' ? [(r.waktu || '-').slice(0, 5), (r.pulang || '-').slice(0, 5)] : [])),
         theme: 'grid',
         styles: { fontSize: 8, cellPadding: 2, valign: 'middle' },
         headStyles: { fillColor: [37, 99, 235], textColor: 255, fontStyle: 'bold', halign: 'center' },
@@ -2365,7 +2406,9 @@
           7: { halign: 'center', cellWidth: 12 },
           8: { halign: 'center', cellWidth: 12 },
           9: { halign: 'center', cellWidth: 19 },
-          10: { halign: 'center', cellWidth: 19, fontStyle: 'bold' }
+          10: { halign: 'center', cellWidth: 19, fontStyle: 'bold' },
+          11: { halign: 'center', cellWidth: 18 },
+          12: { halign: 'center', cellWidth: 18 }
         },
         margin: { left: 14, right: 14 }
       });
